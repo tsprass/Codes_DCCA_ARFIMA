@@ -1,0 +1,11 @@
+"Transformation";"Series";"Statistic";"Lag";"p.value"
+"Log-returns";"BTC";-2380.20198633292;8;0.01
+"Log-returns";"BVSP";-2127.45910418116;8;0.01
+"Log-returns";"DJI";-2165.14086467249;8;0.01
+"Log-returns";"GSPC";-2133.68828333972;8;0.01
+"Log-returns";"IXIC";-2113.97345434319;8;0.01
+"Absolute log-returns";"BTC";-2351.62666291393;8;0.01
+"Absolute log-returns";"BVSP";-2740.08129164981;8;0.01
+"Absolute log-returns";"DJI";-2580.85077002451;8;0.01
+"Absolute log-returns";"GSPC";-2612.58902477852;8;0.01
+"Absolute log-returns";"IXIC";-2576.58675581369;8;0.01

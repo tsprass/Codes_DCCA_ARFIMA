@@ -1,0 +1,203 @@
+== Section 6.2: fixed-grid bias d_M - d for ARFIMA(0,d,0), M = {100,...,300}, nu = 0 ==
+d =  0.00: bias = -0.006
+d = -0.18: bias = 0.005
+d =  0.31: bias = -0.009
+d =  0.35: bias = -0.009
+d =  0.40: bias = -0.009
+
+
+######## LOG-RETURNS ########
+
+== Restrictions imposed (zero in the 95% CI) ==
+$d
+  BTC  BVSP   DJI  GSPC  IXIC 
+ TRUE  TRUE FALSE FALSE FALSE 
+
+$S12eps
+ BTC_BVSP   BTC_DJI  BTC_GSPC  BTC_IXIC  BVSP_DJI BVSP_GSPC BVSP_IXIC  DJI_GSPC 
+     TRUE     FALSE     FALSE      TRUE     FALSE     FALSE     FALSE     FALSE 
+ DJI_IXIC GSPC_IXIC 
+    FALSE     FALSE 
+
+
+== Unrestricted estimates ==
+d_k:
+   BTC   BVSP    DJI   GSPC   IXIC 
+-0.008 -0.021 -0.184 -0.180 -0.177 
+S12 (with the restricted d_k, before S12 = 0 is imposed):
+ BTC_BVSP   BTC_DJI  BTC_GSPC  BTC_IXIC  BVSP_DJI BVSP_GSPC BVSP_IXIC  DJI_GSPC 
+   -0.612     3.126     2.733     2.365     0.693     0.709     0.698     1.325 
+ DJI_IXIC GSPC_IXIC 
+    1.361     1.504 
+Corresponding S12/sqrt(S11 S22):
+ BTC_BVSP   BTC_DJI  BTC_GSPC  BTC_IXIC  BVSP_DJI BVSP_GSPC BVSP_IXIC  DJI_GSPC 
+   -0.046     0.292     0.258     0.189     0.404     0.417     0.348     0.959 
+ DJI_IXIC GSPC_IXIC 
+    0.835     0.932 
+
+== R^2 of the log-log regressions log F2_DFA(m) ~ log m ==
+  BTC  BVSP   DJI  GSPC  IXIC 
+0.973 0.997 0.978 0.976 0.993 
+
+== Share of bootstrap replications with d_hat >= 1/2 (%) ==
+ BTC BVSP  DJI GSPC IXIC 
+   0    0    0    0    0 
+
+== Pairs: S12, CI, omega, rho limit, rhoE = S12/sqrt(S11 S22) ==
+                  Pair   S12      L     U omega rho_lim rho100 rho300  rhoE
+1  BTC--BVSP$^{\\ast}$ 0.000 -2.509 2.539 1.000   0.000 -0.025 -0.096 0.000
+2             BTC--DJI 3.126  1.277 5.360 0.930   0.272  0.178  0.265 0.292
+3            BTC--GSPC 2.733  0.683 4.946 0.934   0.241  0.145  0.232 0.258
+4  BTC--IXIC$^{\\ast}$ 0.000 -2.692 2.347 0.936   0.000  0.088  0.171 0.000
+5            BVSP--DJI 0.693  0.379 1.090 0.930   0.375  0.440  0.360 0.404
+6           BVSP--GSPC 0.709  0.376 1.106 0.934   0.389  0.455  0.370 0.417
+7           BVSP--IXIC 0.698  0.332 1.133 0.936   0.326  0.413  0.278 0.348
+8            DJI--GSPC 1.325  1.041 1.633 1.000   0.959  0.967  0.948 0.959
+9            DJI--IXIC 1.361  1.004 1.721 1.000   0.835  0.867  0.803 0.835
+10          GSPC--IXIC 1.504  1.150 1.931 1.000   0.932  0.944  0.917 0.932
+
+== Observed rho_DCCA(m) at m = 100, 200, 300 and range over M ==
+     BTC_BVSP BTC_DJI BTC_GSPC BTC_IXIC BVSP_DJI BVSP_GSPC BVSP_IXIC DJI_GSPC
+m100   -0.025   0.178    0.145    0.088    0.440     0.455     0.413    0.967
+m200   -0.029   0.307    0.278    0.213    0.363     0.376     0.312    0.959
+m300   -0.096   0.265    0.232    0.171    0.360     0.370     0.278    0.948
+min    -0.096   0.178    0.145    0.088    0.356     0.368     0.278    0.948
+max    -0.019   0.307    0.278    0.214    0.440     0.455     0.413    0.967
+     DJI_IXIC GSPC_IXIC
+m100    0.867     0.944
+m200    0.836     0.932
+m300    0.803     0.917
+min     0.803     0.917
+max     0.867     0.944
+
+== Observed F_DCCA(m) at m = 100, 200, 300 ==
+     BTC_BVSP BTC_DJI BTC_GSPC BTC_IXIC BVSP_DJI BVSP_GSPC BVSP_IXIC DJI_GSPC
+m100   -2.056   8.397    6.838    4.954    3.465     3.576     3.878    4.274
+m200   -5.369  28.687   26.108   23.492    5.337     5.552     5.411    7.265
+m300  -23.375  30.501   26.718   23.773    6.774     6.964     6.318    8.430
+     DJI_IXIC GSPC_IXIC
+m100    4.575     4.973
+m200    7.431     8.316
+m300    8.603     9.839
+
+== Observed curves outside the 95% bootstrap bands ==
+F2_DFA: none
+BTC_IXIC Fdcca :
+     m point_estimate boot_ci_lower boot_ci_upper
+6  150         14.093       -14.663        13.632
+7  160         16.120       -16.031        15.199
+8  170         18.259       -17.802        16.143
+9  180         20.293       -19.428        17.490
+10 190         22.094       -20.903        18.703
+11 200         23.492       -22.186        20.046
+12 210         24.401       -23.875        21.494
+13 220         24.906       -25.764        22.617
+14 230         25.105       -27.228        23.938
+BTC_IXIC rho :
+     m point_estimate boot_ci_lower boot_ci_upper
+6  150          0.164        -0.175         0.164
+7  160          0.177        -0.183         0.167
+8  170          0.190        -0.192         0.176
+9  180          0.201        -0.199         0.182
+10 190          0.209        -0.206         0.185
+11 200          0.213        -0.208         0.188
+12 210          0.214        -0.216         0.197
+13 220          0.211        -0.219         0.204
+14 230          0.207        -0.224         0.206
+
+== Half-width of the rho_DCCA band at m = 300 ==
+ BTC_BVSP   BTC_DJI  BTC_GSPC  BTC_IXIC  BVSP_DJI BVSP_GSPC BVSP_IXIC  DJI_GSPC 
+    0.254     0.212     0.221     0.240     0.203     0.209     0.201     0.017 
+ DJI_IXIC GSPC_IXIC 
+    0.068     0.029 
+
+
+######## ABSOLUTE LOG-RETURNS ########
+
+== Restrictions imposed (zero in the 95% CI) ==
+$d
+  BTC  BVSP   DJI  GSPC  IXIC 
+FALSE FALSE FALSE FALSE FALSE 
+
+$S12eps
+ BTC_BVSP   BTC_DJI  BTC_GSPC  BTC_IXIC  BVSP_DJI BVSP_GSPC BVSP_IXIC  DJI_GSPC 
+     TRUE      TRUE      TRUE      TRUE     FALSE     FALSE     FALSE     FALSE 
+ DJI_IXIC GSPC_IXIC 
+    FALSE     FALSE 
+
+
+== Unrestricted estimates ==
+d_k:
+  BTC  BVSP   DJI  GSPC  IXIC 
+0.310 0.399 0.388 0.399 0.343 
+S12 (with the restricted d_k, before S12 = 0 is imposed):
+ BTC_BVSP   BTC_DJI  BTC_GSPC  BTC_IXIC  BVSP_DJI BVSP_GSPC BVSP_IXIC  DJI_GSPC 
+   -0.080     0.303     0.371     0.469     0.097     0.104     0.135     0.212 
+ DJI_IXIC GSPC_IXIC 
+    0.266     0.272 
+Corresponding S12/sqrt(S11 S22):
+ BTC_BVSP   BTC_DJI  BTC_GSPC  BTC_IXIC  BVSP_DJI BVSP_GSPC BVSP_IXIC  DJI_GSPC 
+   -0.032     0.121     0.148     0.144     0.451     0.485     0.483     0.989 
+ DJI_IXIC GSPC_IXIC 
+    0.959     0.977 
+
+== R^2 of the log-log regressions log F2_DFA(m) ~ log m ==
+  BTC  BVSP   DJI  GSPC  IXIC 
+1.000 0.997 0.993 0.990 0.987 
+
+== Share of bootstrap replications with d_hat >= 1/2 (%) ==
+ BTC BVSP  DJI GSPC IXIC 
+ 1.9 13.1 11.2 12.6  6.2 
+
+== Pairs: S12, CI, omega, rho limit, rhoE = S12/sqrt(S11 S22) ==
+                  Pair   S12      L     U omega rho_lim rho100 rho300  rhoE
+1  BTC--BVSP$^{\\ast}$ 0.000 -0.691 0.643 0.988   0.000  0.007 -0.111 0.000
+2   BTC--DJI$^{\\ast}$ 0.000 -0.711 0.688 0.990   0.000  0.014  0.173 0.000
+3  BTC--GSPC$^{\\ast}$ 0.000 -0.650 0.702 0.988   0.000  0.046  0.201 0.000
+4  BTC--IXIC$^{\\ast}$ 0.000 -0.905 0.833 0.998   0.000  0.058  0.187 0.000
+5            BVSP--DJI 0.097  0.041 0.173 1.000   0.451  0.415  0.466 0.451
+6           BVSP--GSPC 0.104  0.043 0.176 1.000   0.485  0.451  0.490 0.485
+7           BVSP--IXIC 0.135  0.062 0.234 0.995   0.480  0.450  0.483 0.483
+8            DJI--GSPC 0.212  0.145 0.314 1.000   0.989  0.982  0.988 0.989
+9            DJI--IXIC 0.266  0.177 0.394 0.997   0.956  0.933  0.958 0.959
+10          GSPC--IXIC 0.272  0.185 0.413 0.995   0.973  0.964  0.969 0.977
+
+== Observed rho_DCCA(m) at m = 100, 200, 300 and range over M ==
+     BTC_BVSP BTC_DJI BTC_GSPC BTC_IXIC BVSP_DJI BVSP_GSPC BVSP_IXIC DJI_GSPC
+m100    0.007   0.014    0.046    0.058    0.415     0.451     0.450    0.982
+m200   -0.009   0.135    0.160    0.156    0.462     0.496     0.490    0.989
+m300   -0.111   0.173    0.201    0.187    0.466     0.490     0.483    0.988
+min    -0.111   0.014    0.046    0.058    0.412     0.450     0.450    0.982
+max     0.007   0.173    0.201    0.187    0.477     0.507     0.498    0.989
+     DJI_IXIC GSPC_IXIC
+m100    0.933     0.964
+m200    0.960     0.974
+m300    0.958     0.969
+min     0.933     0.964
+max     0.962     0.974
+
+== Observed F_DCCA(m) at m = 100, 200, 300 ==
+     BTC_BVSP BTC_DJI BTC_GSPC BTC_IXIC BVSP_DJI BVSP_GSPC BVSP_IXIC DJI_GSPC
+m100    0.678   1.260    4.338    5.982    4.061     4.523     4.968    9.378
+m200   -2.852  42.678   52.664   55.261   17.312    19.457    20.635   37.479
+m300  -68.350 100.061  120.490  116.881   31.419    34.244    35.220   64.616
+     DJI_IXIC GSPC_IXIC
+m100    9.822    10.388
+m200   39.060    41.418
+m300   65.322    68.428
+
+== Observed curves outside the 95% bootstrap bands ==
+F2_DFA: none
+DJI_GSPC rho :
+    m point_estimate boot_ci_lower boot_ci_upper
+1 100          0.982         0.984         0.993
+2 110          0.983         0.983         0.993
+DJI_IXIC rho :
+    m point_estimate boot_ci_lower boot_ci_upper
+1 100          0.933         0.935         0.971
+
+== Half-width of the rho_DCCA band at m = 300 ==
+ BTC_BVSP   BTC_DJI  BTC_GSPC  BTC_IXIC  BVSP_DJI BVSP_GSPC BVSP_IXIC  DJI_GSPC 
+    0.342     0.333     0.338     0.346     0.285     0.272     0.264     0.008 
+ DJI_IXIC GSPC_IXIC 
+    0.032     0.019 

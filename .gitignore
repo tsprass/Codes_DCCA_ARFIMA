@@ -1,0 +1,10 @@
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+*.tmp
+*.log
+Rplots.pdf
+results/TEST_*
+tables/TEST_*
+figures/TEST_*

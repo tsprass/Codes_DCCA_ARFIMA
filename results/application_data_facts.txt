@@ -1,0 +1,68 @@
+== Raw files ==
+     rows missing_price first_date  last_date
+BTC  3456             0 2010-07-16 2019-12-31
+BVSP 2285             8 2010-10-18 2019-12-30
+DJI  2382             0 2010-07-16 2019-12-31
+GSPC 2317             0 2010-10-18 2019-12-31
+IXIC 2317             0 2010-10-18 2019-12-31
+
+== Merged data ==
+Dates with the five prices: 2218 (2010-10-18 to 2019-12-30); returns: n = 2217
+
+Calendar days between consecutive retained dates (number of returns):
+
+   1    2    3    4    5    6 
+1673   59  393   72   18    2 
+
+== BTC ==
+Price on the first/last retained date: 0.10 / 7293.00 USD; maximum over retained dates: 18972.32 USD
+Log-returns with |X| > 20: 53
+
+== Contemporaneous correlations ==
+
+Log-returns:
+       BTC  BVSP   DJI  GSPC  IXIC
+BTC  1.000 0.015 0.022 0.018 0.011
+BVSP 0.015 1.000 0.499 0.516 0.477
+DJI  0.022 0.499 1.000 0.969 0.888
+GSPC 0.018 0.516 0.969 1.000 0.951
+IXIC 0.011 0.477 0.888 0.951 1.000
+
+Absolute log-returns:
+        BTC   BVSP   DJI  GSPC  IXIC
+BTC   1.000 -0.001 0.038 0.046 0.047
+BVSP -0.001  1.000 0.342 0.370 0.338
+DJI   0.038  0.342 1.000 0.949 0.836
+GSPC  0.046  0.370 0.949 1.000 0.918
+IXIC  0.047  0.338 0.836 0.918 1.000
+
+== Summary statistics ==
+$`Log-returns`
+  Series    Mean     SD     Min     Max Skewness Kurtosis    ACF(1)
+1    BTC 0.50644 7.7687 -84.876 147.439   2.6878   73.770 -0.003858
+2   BVSP 0.02166 1.4283  -9.211   6.389  -0.1430    4.890 -0.005796
+3    DJI 0.04230 0.8813  -5.706   4.153  -0.5467    7.006 -0.038927
+4   GSPC 0.04512 0.9159  -6.896   4.632  -0.5590    7.847 -0.040172
+5   IXIC 0.05786 1.0691  -7.149   5.159  -0.4929    6.510 -0.027814
+
+$`Absolute log-returns`
+  Series   Mean     SD Min     Max Skewness Kurtosis  ACF(1)
+1    BTC 4.0761 6.6322   0 147.439    7.487  119.413 0.28655
+2   BVSP 1.0857 0.9281   0   9.211    1.748    9.118 0.02673
+3    DJI 0.6140 0.6335   0   5.706    2.235   10.702 0.24098
+4   GSPC 0.6305 0.6657   0   6.896    2.401   12.477 0.23713
+5   IXIC 0.7601 0.7539   0   7.149    2.145   10.175 0.21137
+
+
+== Phillips-Perron test (H0: unit root) ==
+         Transformation Series Statistic Lag p.value
+1           Log-returns    BTC     -2380   8    0.01
+2           Log-returns   BVSP     -2127   8    0.01
+3           Log-returns    DJI     -2165   8    0.01
+4           Log-returns   GSPC     -2134   8    0.01
+5           Log-returns   IXIC     -2114   8    0.01
+6  Absolute log-returns    BTC     -2352   8    0.01
+7  Absolute log-returns   BVSP     -2740   8    0.01
+8  Absolute log-returns    DJI     -2581   8    0.01
+9  Absolute log-returns   GSPC     -2613   8    0.01
+10 Absolute log-returns   IXIC     -2577   8    0.01
