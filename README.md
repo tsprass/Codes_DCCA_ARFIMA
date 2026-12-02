@@ -2,7 +2,7 @@
 
 Reproducible R code, datasets, simulation outputs, summary tables, and figures for the paper:
 
-> Prass, T. S., & Pumi, G. (2026). *A note on the behavior of the DFA and DCCA in trend-stationary ARFIMA processes*.
+> Prass, T. S., & Pumi, G. (2026). *DFA and DCCA beyond short memory: asymptotics and bootstrap inference for bivariate trend-stationary processes*.
 
 > **Status:** All simulation scripts, pre-computed Monte Carlo outputs, summary tables, and figures for Studies 1 and 2 and the financial empirical application have been reviewed and organized. All scripts are compatible with `DCCA >= 1.0.0`.
 
