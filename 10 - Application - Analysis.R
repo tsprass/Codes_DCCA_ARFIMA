@@ -39,6 +39,12 @@ test_mode <- FALSE
 # ----- Series analysed: FALSE = log-returns, TRUE = absolute log-returns -----
 use_abs <- TRUE
 suffix  <- if (use_abs) "_abs" else ""
+n_cores <- 7L # Number of CPU cores for parallel execution (or max(1L, parallel::detectCores() - 1L))
+# Optional CLI override: Rscript "10 - Application - Analysis.R" [n_cores]
+args <- commandArgs(trailingOnly = TRUE)
+if (length(args) >= 1L && nzchar(args[1L])) {
+  n_cores <- max(1L, min(as.integer(args[1L]), parallel::detectCores()))
+}
 
 files <- list(
   BTC  = "data/BTC-USD.csv",
@@ -62,7 +68,7 @@ if (!dir.exists("tables")) dir.create("tables")
 if (!dir.exists("figures")) dir.create("figures")
 
 # ----- Estimation grid (identical to the Simulation section) -----
-ms <- seq(100, 300, by = 10)
+ms <- seq(10, 300, by = 20)   # M = {10, 30, ..., 290}, same grid as Study 1
 
 n_boot <- if (test_mode) 20 else 1000
 if (test_mode) cat("*** test_mode = TRUE: running a reduced bootstrap just to validate the script ***\n")
@@ -76,7 +82,7 @@ print(est)
 # to be set here -- see .boot.control.estimates() in the package)
 boot_control <- DCCA::boot.control(
   n_boot = n_boot, parallel = TRUE,
-  n_cores = max(1, parallel::detectCores() - 1)
+  n_cores = n_cores
 )
 result <- DCCA::bootstrap(est, boot_control = boot_control)
 print(result)

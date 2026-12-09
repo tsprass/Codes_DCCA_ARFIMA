@@ -29,6 +29,12 @@ library(DCCA)
 source("00 - utils_parallel.R")
 
 test_mode <- FALSE # TRUE: tiny run to check the script; FALSE: full study
+n_cores <- 7L # Number of CPU cores for parallel execution (or max(1L, parallel::detectCores() - 1L))
+# Optional CLI override: Rscript "04 - Study 2 - Bootstrap simulation.R" [n_cores]
+args <- commandArgs(trailingOnly = TRUE)
+if (length(args) >= 1L && nzchar(args[1L])) {
+  n_cores <- max(1L, min(as.integer(args[1L]), parallel::detectCores()))
+}
 run_null <- TRUE
 B <- 200
 alpha <- 0.05
@@ -73,6 +79,7 @@ if (test_mode) {
   B <- 20
   mtrunc <- 2000
   outdir <- "results/TEST_boot_SC2"
+  n_cores <- min(3L, n_cores)
 }
 dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
 
@@ -218,7 +225,6 @@ saveRDS(
   file.path(outdir, "_config.rds")
 )
 
-n_cores <- if (test_mode) 3 else max(1, parallel::detectCores() - 1)
 f_time <- file.path(outdir, "_timing_runs.csv")
 for (i in seq_len(nrow(todo))) {
   bl <- todo[i, ]

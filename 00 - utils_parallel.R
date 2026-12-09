@@ -13,7 +13,8 @@
 parallel_map <- function(x, fun, n_cores, export = character(0),
                          chunk_size = 2 * n_cores,
                          type = if (.Platform$OS.type == "unix") "FORK" else "PSOCK") {
-  cl <- parallel::makeCluster(n_cores, type = type)
+  n_workers <- max(1L, min(as.integer(n_cores), length(x)))
+  cl <- parallel::makeCluster(n_workers, type = type)
   on.exit(parallel::stopCluster(cl))
   if (type == "PSOCK") {
     parallel::clusterEvalQ(cl, library(DCCA))

@@ -32,7 +32,12 @@ overlap    <- TRUE
 ms         <- seq(10, 300, by = 20)
 alpha      <- 0.05
 B          <- 1000  # number of bootstrap replications
-n_cores    <- max(1, parallel::detectCores() - 1)
+n_cores    <- 7L # Number of CPU cores for parallel execution (or max(1L, parallel::detectCores() - 1L))
+# Optional CLI override: Rscript "07 - Study 2 - Parallel timing test.R" [n_cores]
+args <- commandArgs(trailingOnly = TRUE)
+if (length(args) >= 1L && nzchar(args[1L])) {
+  n_cores <- max(1L, min(as.integer(args[1L]), parallel::detectCores()))
+}
 compare_serial <- FALSE # also time the same bootstrap with parallel = FALSE
 # -----------------------------------------------------------------------------
 

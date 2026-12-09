@@ -33,6 +33,12 @@ source("00 - utils_parallel.R")
 # =============================================================================
 
 test_mode <- FALSE # TRUE: tiny run to check the script; FALSE: full study
+n_cores <- 7L # Number of CPU cores for parallel execution (or max(1L, parallel::detectCores() - 1L))
+# Optional CLI override: Rscript "01 - Study 1 - Simulation.R" [n_cores]
+args <- commandArgs(trailingOnly = TRUE)
+if (length(args) >= 1L && nzchar(args[1L])) {
+  n_cores <- max(1L, min(as.integer(args[1L]), parallel::detectCores()))
+}
 
 n <- 2000
 nrep <- 1000
@@ -52,6 +58,7 @@ if (test_mode) {
   ms <- seq(10, 60, by = 10)
   ds <- c(-0.25, 0, 0.25)
   rhos <- c(0, 0.8)
+  n_cores <- min(2L, n_cores)
 }
 
 dir.create("results", showWarnings = FALSE)
@@ -60,8 +67,6 @@ f_sc1 <- paste0(prefix, "result0d0.csv")
 f_sc2 <- paste0(prefix, "result1d1.csv")
 f_time <- paste0(prefix, "timing_theory.csv")
 unlink(c(f_sc1, f_sc2, f_time))
-
-n_cores <- if (test_mode) 2 else max(1, parallel::detectCores() - 1)
 
 sigma_matrix <- function(rho) {
   matrix(c(1, rho, rho, 1), 2, dimnames = list(c("X1", "X2"), c("X1", "X2")))
