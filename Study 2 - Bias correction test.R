@@ -19,12 +19,16 @@
 # Output: results/study2_bias_correction.csv (per-parameter, per-n summary)
 #         printed summary table
 
-cfg <- readRDS("results/boot_SC2/_config.rds")
+source("00 - config_simulation.R")
+paths  <- sim_paths(sim2_grid_dir)
+dir_in <- file.path(paths$results_dir, "boot_SC2")
+
+cfg <- readRDS(file.path(dir_in, "_config.rds"))
 ns  <- cfg$ns
 params <- c("d1", "d2", "S1", "S2", "S12")
 
 summarise_block <- function(name, n) {
-  res <- readRDS(sprintf("results/boot_SC2/%s_n%d.rds", name, n))
+  res <- readRDS(file.path(dir_in, sprintf("%s_n%d.rds", name, n)))
   truth <- cfg$reference[[paste0(name, "_n", n)]]$par
 
   ok <- vapply(res, function(z) isTRUE(z$ok), logical(1))
@@ -56,7 +60,7 @@ summarise_block <- function(name, n) {
 }
 
 all_summary <- do.call(rbind, lapply(ns, function(n) summarise_block("SC2", n)))
-write.csv(all_summary, "results/study2_bias_correction.csv", row.names = FALSE)
+write.csv(all_summary, file.path(paths$results_dir, "study2_bias_correction.csv"), row.names = FALSE)
 
 cat("Bootstrap bias correction test (SC2, using the real boot.dS12 output,\n")
 cat("theta_star mean approximated as (lo+hi)/2 from the saved 95% CI):\n\n")

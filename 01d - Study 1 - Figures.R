@@ -26,8 +26,9 @@ suppressPackageStartupMessages({
   library(tidyr)
   library(patchwork)
 })
+source("00 - config_simulation.R")
 
-dir.create("figures", showWarnings = FALSE)
+paths <- sim_paths(sim1_grid_dir)
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # Helper functions ----
@@ -161,7 +162,8 @@ main.plot.dcca <- function(plot_data, limit_data, d1, d2, row_idx,
 
 # Create final matrix plot with proper labels
 create_final_matrix_plot <- function(
-    rho_val, wd = 20, ht = 20, fs = 12, l1 = 6, l2 = length(ms), yb = 4, id = NULL) {
+    rho_val, wd = 20, ht = 20, fs = 12, l1 = 6, l2 = length(ms), yb = 4, id = NULL,
+    figures_dir = paths$figures_dir) {
   n <- length(ds)
   plot_list <- list()
   
@@ -211,7 +213,7 @@ create_final_matrix_plot <- function(
   )
   
   # Save to PDF
-  filename <- paste0("figures/rho", gsub("\\.", "", rho_val), "DCCA.pdf")
+  filename <- file.path(figures_dir, paste0("rho", gsub("\\.", "", rho_val), "DCCA.pdf"))
   pdf(filename, width = wd, height = ht)
   grid.draw(final_grob)
   dev.off()
@@ -219,7 +221,7 @@ create_final_matrix_plot <- function(
   return(invisible(final_grob))
 }
 
-pct_interval <- function(x, probs = c(0.025, 0.975)) {
+pct_interval <- function(x, probs = c(sim_alpha / 2, 1 - sim_alpha / 2)) {
   q <- quantile(x, probs = probs, names = FALSE)
   c(lo = q[1], hi = q[2])
 }
@@ -231,19 +233,18 @@ pct_interval <- function(x, probs = c(0.025, 0.975)) {
 # Part 1: SC1 raw curves (results/result0d0.csv) ----
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-# Parameters
-m_min <- 10
-m_max <- 300
-ms <- seq(m_min, m_max, 20)
-bks <- seq(1, length(ms), 4)
-ds <- c(-0.45, -0.25, 0, 0.25, 0.45)
-rhos <- c(-0.5, 0, 0.8)
-
-# Read data
-rresult <- read.table("results/result0d0.csv", sep = ";", header = TRUE)
+# Read data and derive grid/parameter values directly from the saved CSV
+rresult <- read.table(file.path(paths$results_dir, "result0d0.csv"), sep = ";", header = TRUE)
 colnames(rresult) <- c("rep", "rho", "d1", "d2", "m",
                        "dfa1", "dfa2", "dcca12", "dccacor")
 head(rresult)
+
+ms    <- sort(unique(rresult$m))
+m_min <- min(ms)
+m_max <- max(ms)
+bks   <- seq(1, length(ms), 4)
+ds    <- sort(unique(rresult$d1))
+rhos  <- sort(unique(rresult$rho))
 
 # Expected values and limits
 # Create limits data - only for d1 <= d2
@@ -291,7 +292,7 @@ p <- main.plot(
   )
 
 # Save the plot
-pdf("figures/dfa1.pdf", width = 25, height = 5)
+pdf(file.path(paths$figures_dir, "dfa1.pdf"), width = 25, height = 5)
 print(p)
 dev.off()
 
@@ -301,18 +302,17 @@ cat("Part 1 done: figures/rho*DCCA.pdf, figures/dfa1.pdf\n")
 # Part 2: SC2 raw curves (results/result1d1.csv) ----
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-# Scenario 2 parameters
-d1_sc2 <- 0.45
-d2_sc2 <- -0.25
-rho_sc2 <- 0.8
-phi_sc2 <- -0.4
-theta_sc2 <- 0.2
-ms_sc2 <- seq(10, 300, 20)
-m_max_sc2 <- max(ms_sc2)
-
-# Read simulation results
-result_sc2 <- read.table("results/result1d1.csv", sep = ";", header = TRUE)
+# Read simulation results and derive m grid from the saved CSV
+result_sc2 <- read.table(file.path(paths$results_dir, "result1d1.csv"), sep = ";", header = TRUE)
 head(result_sc2)
+
+d1_sc2    <- sim1_sc2$d[1]
+d2_sc2    <- sim1_sc2$d[2]
+rho_sc2   <- sim1_sc2$rho
+phi_sc2   <- sim1_sc2$ar
+theta_sc2 <- sim1_sc2$ma
+ms_sc2    <- sort(unique(result_sc2$m))
+m_max_sc2 <- max(ms_sc2)
 
 # Expected values and limits
 Gamma1_sc2 <- Gk.arfima(m = m_max_sc2, d = d1_sc2, ar = phi_sc2, ma = theta_sc2, tau = 1)
@@ -373,7 +373,7 @@ p4 <- main.plot(
 
 p_final_sc2 <- (p1 | p2 | p3 | p4)
 
-pdf("figures/SC2.pdf", width = 25, height = 5)
+pdf(file.path(paths$figures_dir, "SC2.pdf"), width = 25, height = 5)
 print(p_final_sc2)
 dev.off()
 
@@ -383,7 +383,7 @@ cat("Part 2 done: figures/SC2.pdf\n")
 # Part 3: bias boxplots (results/study1_full_estimates.csv) ----
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-all_est <- read.csv("results/study1_full_estimates.csv")
+all_est <- read.csv(file.path(paths$results_dir, "study1_full_estimates.csv"))
 cat("Rows read:", nrow(all_est), "\n")
 
 # Reshape to long format: one row per (series, replication) for d and S,
@@ -420,7 +420,7 @@ p_d <- ggplot(long_dS, aes(x = d_true_f, y = d_bias, fill = scenario)) +
   scale_fill_manual(values = c("#0072B2", "#D55E00"), labels = scenario_math) +
   labs(x = expression(paste("true ", d)), y = expression(hat(d) - d), fill = NULL) +
   theme(legend.position = "bottom")
-ggsave("figures/study1_bias_d.pdf", p_d, width = 7, height = 4.5)
+ggsave(file.path(paths$figures_dir, "study1_bias_d.pdf"), p_d, width = 7, height = 4.5)
 
 p_S <- ggplot(long_dS, aes(x = d_true_f, y = S_bias, fill = scenario)) +
   geom_hline(yintercept = 0, linetype = "dashed", color = "grey40") +
@@ -429,7 +429,7 @@ p_S <- ggplot(long_dS, aes(x = d_true_f, y = S_bias, fill = scenario)) +
   scale_fill_manual(values = c("#0072B2", "#D55E00"), labels = scenario_math) +
   labs(x = expression(paste("true ", d)), y = expression(hat(S)^epsilon - S^epsilon), fill = NULL) +
   theme(legend.position = "bottom")
-ggsave("figures/study1_bias_S.pdf", p_S, width = 7, height = 4.5)
+ggsave(file.path(paths$figures_dir, "study1_bias_S.pdf"), p_S, width = 7, height = 4.5)
 
 # Grid: rho in rows, d1 in columns, d2 on the x-axis within each panel
 # (boxplot keeps the within-cell variability a heatmap of means would
@@ -455,7 +455,7 @@ p_S12 <- ggplot(all_est, aes(x = d2, y = S12_bias, fill = scenario)) +
   labs(x = expression(d[2]), y = expression(hat(S)[12]^epsilon - S[12]^epsilon), fill = NULL) +
   theme(legend.position = "bottom",
         axis.text.x = element_text(angle = 45, hjust = 1, size = 8))
-ggsave("figures/study1_bias_S12.pdf", p_S12, width = 11, height = 6)
+ggsave(file.path(paths$figures_dir, "study1_bias_S12.pdf"), p_S12, width = 11, height = 6)
 cat("Part 3 done: figures/study1_bias_{d,S,S12}.pdf\n")
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -525,5 +525,5 @@ p_heat <- ggplot(sc1_cov, aes(x = pair, y = quantity, fill = covered)) +
     legend.position = "bottom",
     panel.grid = element_blank()
   )
-ggsave("figures/study1_coverage_heatmap.pdf", p_heat, width = 10, height = 6.5)
+ggsave(file.path(paths$figures_dir, "study1_coverage_heatmap.pdf"), p_heat, width = 10, height = 6.5)
 cat("Part 4 done: figures/study1_coverage_heatmap.pdf\n")

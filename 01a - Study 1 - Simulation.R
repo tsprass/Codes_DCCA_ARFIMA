@@ -26,6 +26,7 @@
 #                                build the figures and tables
 
 library(DCCA)
+source("00 - config_simulation.R")
 source("00 - utils_parallel.R")
 
 # =============================================================================
@@ -34,22 +35,21 @@ source("00 - utils_parallel.R")
 
 test_mode <- FALSE # TRUE: tiny run to check the script; FALSE: full study
 n_cores <- 7L # Number of CPU cores for parallel execution (or max(1L, parallel::detectCores() - 1L))
-# Optional CLI override: Rscript "01 - Study 1 - Simulation.R" [n_cores]
+# Optional CLI override: Rscript "01a - Study 1 - Simulation.R" [n_cores]
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) >= 1L && nzchar(args[1L])) {
   n_cores <- max(1L, min(as.integer(args[1L]), parallel::detectCores()))
 }
 
-n <- 2000
-nrep <- 1000
-mtrunc <- 50000
-ms <- seq(10, 300, by = 20)
-ds <- c(-0.45, -0.25, 0, 0.25, 0.45)
-rhos <- c(-0.5, 0, 0.8)
-overlap <- TRUE
-# SC2 (ar = -0.4 means phi(z) = 1 + 0.4z, ma = 0.2 means theta(z) = 1 + 0.2z)
-sc2 <- list(d = c(0.45, -0.25), ar = -0.4, ma = 0.2, rho = 0.8)
-seed0 <- 1234
+n <- sim1_n
+nrep <- sim1_nrep
+mtrunc <- sim_mtrunc
+ms <- sim_ms
+ds <- sim1_ds
+rhos <- sim1_rhos
+overlap <- sim_overlap
+sc2 <- sim1_sc2
+seed0 <- sim1_seed0
 
 if (test_mode) {
   n <- 400
@@ -61,8 +61,8 @@ if (test_mode) {
   n_cores <- min(2L, n_cores)
 }
 
-dir.create("results", showWarnings = FALSE)
-prefix <- if (test_mode) "results/TEST_" else "results/"
+paths <- sim_paths(sim1_grid_dir)
+prefix <- paste0(paths$results_dir, "/", if (test_mode) "TEST_" else "")
 f_sc1 <- paste0(prefix, "result0d0.csv")
 f_sc2 <- paste0(prefix, "result1d1.csv")
 f_time <- paste0(prefix, "timing_theory.csv")
@@ -213,7 +213,7 @@ compute_group <- function(g) {
 # SC1: X1 ~ ARFIMA(0, d1, 0), X2 ~ ARFIMA(0, d2, 0); true S1 = S2 = 1,
 # true S12 = rho (no ARMA short-memory component in either series).
 # ---------------------------------------------------------------------------
-sc1 <- read.table("results/result0d0.csv", sep = ";",
+sc1 <- read.table(file.path(paths$results_dir, "result0d0.csv"), sep = ";",
                    col.names = c("rep", "rho", "d1", "d2", "m",
                                  "dfa", "dfa2", "dcca12", "dccacor"))
 
@@ -240,9 +240,9 @@ out1$scenario <- "SC1: ARFIMA(0,d,0)"
 # SC2: X1 ~ ARFIMA(1, 0.45, 1), X2 ~ ARFIMA(1, -0.25, 1), ar = -0.4,
 # ma = 0.2, rho = 0.8 (same ARMA short-memory filter on both series).
 # ---------------------------------------------------------------------------
-sc2_est <- read.table("results/result1d1.csv", sep = ";", header = TRUE)
+sc2_est <- read.table(file.path(paths$results_dir, "result1d1.csv"), sep = ";", header = TRUE)
 
-psi_true <- ((1 + 0.2) / (1 - (-0.4)))^2  # Psi_kk = {theta(1)/phi(1)}^2
+psi_true <- ((1 + sim1_sc2$ma) / (1 - sim1_sc2$ar))^2  # Psi_kk = {theta(1)/phi(1)}^2
 
 groups2 <- split(sc2_est, sc2_est$rep)
 cat("SC2: re-estimating", length(groups2), "groups...\n")
@@ -251,8 +251,8 @@ out2_list <- vector("list", length(groups2))
 for (i in seq_along(groups2)) {
   g <- groups2[[i]]
   if (nrow(g) >= 2) {
-    out2_list[[i]] <- cbind(compute_group(g), rho = 0.8, 
-                            d1_true = 0.45, d2_true = -0.25)
+    out2_list[[i]] <- cbind(compute_group(g), rho = sim1_sc2$rho, 
+                            d1_true = sim1_sc2$d[1], d2_true = sim1_sc2$d[2])
   }
   setTxtProgressBar(pb2, i)
 }
@@ -260,11 +260,11 @@ close(pb2)
 out2 <- do.call(rbind, out2_list)
 out2$S1_true  <- psi_true
 out2$S2_true  <- psi_true
-out2$S12_true <- psi_true * 0.8
+out2$S12_true <- psi_true * sim1_sc2$rho
 out2$scenario <- "SC2: ARFIMA(1,d,1)"
 
 all_est <- rbind(out1, out2)
-write.csv(all_est, "results/study1_full_estimates.csv", row.names = FALSE)
+write.csv(all_est, file.path(paths$results_dir, "study1_full_estimates.csv"), row.names = FALSE)
 cat("Re-estimation done. Total rows:", nrow(all_est), "\n")
 
 # ---------------------------------------------------------------------------

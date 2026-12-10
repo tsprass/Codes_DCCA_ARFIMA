@@ -21,19 +21,20 @@
 #         comparison when compare_serial = TRUE).
 
 library(DCCA)
+source("00 - config_simulation.R")
 
 # --- CONFIGURATION ----------------------------------------------------------
 scenario   <- "SC2"  # "SC2" (d = (0.45, -0.25), rho = 0.8) or "SC2_null"
 n          <- 2000   # sample size
 r          <- 1L     # Monte Carlo replication index (only affects the seed)
-seed0      <- 20260926
-mtrunc     <- 50000
-overlap    <- TRUE
-ms         <- seq(10, 300, by = 20)
-alpha      <- 0.05
+seed0      <- sim2_seed0
+mtrunc     <- sim_mtrunc
+overlap    <- sim_overlap
+ms         <- sim_ms
+alpha      <- sim_alpha
 B          <- 1000  # number of bootstrap replications
 n_cores    <- 7L # Number of CPU cores for parallel execution (or max(1L, parallel::detectCores() - 1L))
-# Optional CLI override: Rscript "07 - Study 2 - Parallel timing test.R" [n_cores]
+# Optional CLI override: Rscript "Study 2 - Parallel timing test.R" [n_cores]
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) >= 1L && nzchar(args[1L])) {
   n_cores <- max(1L, min(as.integer(args[1L]), parallel::detectCores()))
@@ -41,10 +42,7 @@ if (length(args) >= 1L && nzchar(args[1L])) {
 compare_serial <- FALSE # also time the same bootstrap with parallel = FALSE
 # -----------------------------------------------------------------------------
 
-scen <- list(
-  SC2      = list(d = c(0.45, -0.25), ar = -0.4, ma = 0.2, rho = 0.8),
-  SC2_null = list(d = c(0.45, 0),     ar = -0.4, ma = 0.2, rho = 0)
-)[[scenario]]
+scen <- sim2_scen[[scenario]]
 if (is.null(scen)) stop("Unknown scenario: ", scenario)
 
 # Same seeding rule as sim2_bootstrap_SC2.R, so this replication reproduces

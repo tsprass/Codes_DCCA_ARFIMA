@@ -26,22 +26,24 @@
 #   _timing_runs.csv      wall-clock time per block
 
 library(DCCA)
+source("00 - config_simulation.R")
 source("00 - utils_parallel.R")
 
 test_mode <- FALSE # TRUE: tiny run to check the script; FALSE: full study
 n_cores <- 7L # Number of CPU cores for parallel execution (or max(1L, parallel::detectCores() - 1L))
-# Optional CLI override: Rscript "04 - Study 2 - Bootstrap simulation.R" [n_cores]
+# Optional CLI override: Rscript "02a - Study 2 - Bootstrap simulation.R" [n_cores]
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) >= 1L && nzchar(args[1L])) {
   n_cores <- max(1L, min(as.integer(args[1L]), parallel::detectCores()))
 }
 run_null <- TRUE
-B <- 200
-alpha <- 0.05
-overlap <- TRUE
-seed0 <- 20260926
-mtrunc <- 50000
-outdir <- "results/boot_SC2"
+B <- sim2_B
+alpha <- sim_alpha
+overlap <- sim_overlap
+seed0 <- sim2_seed0
+mtrunc <- sim_mtrunc
+paths <- sim_paths(sim2_grid_dir)
+outdir <- file.path(paths$results_dir, "boot_SC2")
 
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # SCENARIO 2 (SC2)
@@ -60,17 +62,14 @@ outdir <- "results/boot_SC2"
 
 # Sample sizes and number of Monte Carlo replications: the same for every
 # scenario, so they are set once instead of being repeated inside `scen`.
-ns <- c(500, 1000, 2000, 5000)
-nrep <- 200
+ns <- sim2_ns
+nrep <- sim2_nrep
 
-scen <- list(
-  SC2 = list(d = c(0.45, -0.25), ar = -0.4, ma = 0.2, rho = 0.8),
-  SC2_null = list(d = c(0.45, 0), ar = -0.4, ma = 0.2, rho = 0)
-)
+scen <- sim2_scen
 if (!run_null) scen$SC2_null <- NULL
 
 # Window sizes: same grid as in the first set of simulations, fixed for every n
-ms <- seq(10, 300, by = 20)
+ms <- sim_ms
 
 if (test_mode) {
   ns <- 500
@@ -78,7 +77,7 @@ if (test_mode) {
   ms <- seq(10, 60, by = 10)
   B <- 20
   mtrunc <- 2000
-  outdir <- "results/TEST_boot_SC2"
+  outdir <- file.path(paths$results_dir, "TEST_boot_SC2")
   n_cores <- min(3L, n_cores)
 }
 dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
@@ -221,7 +220,7 @@ for (nm in names(scen)) {
 }
 saveRDS(
   list(reference = reference, scen = scen, ns = ns, nrep = nrep, B = B,
-       alpha = alpha, mtrunc = mtrunc),
+       alpha = alpha, mtrunc = mtrunc, ms = ms),
   file.path(outdir, "_config.rds")
 )
 

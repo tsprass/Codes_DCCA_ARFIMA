@@ -14,13 +14,14 @@
 # grayscale print).
 
 suppressPackageStartupMessages(library(ggplot2))
+source("00 - config_simulation.R")
 
 test_mode <- FALSE # must match test_mode of the simulation and table stages
-prefix_in <- if (test_mode) "tables/TEST_" else "tables/"
-prefix_out <- if (test_mode) "figures/TEST_" else "figures/"
-dir.create("figures", showWarnings = FALSE)
+paths <- sim_paths(sim2_grid_dir)
+prefix_in <- paste0(paths$tables_dir, "/", if (test_mode) "TEST_" else "")
+prefix_out <- paste0(paths$figures_dir, "/", if (test_mode) "TEST_" else "")
 
-nominal <- 0.95 # 1 - alpha, with alpha = 0.05 as set in the simulation stage
+nominal <- 1 - sim_alpha # 1 - alpha, with alpha = 0.05 as set in the simulation stage
 
 # =============================================================================
 # Part 1: coverage of the exact expectation versus window size, SC2

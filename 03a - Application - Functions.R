@@ -1,8 +1,92 @@
+############################################
+#
+#   Application: shared configuration, data loading, plotting & table helpers
+#   -----------------------------------------------------------------------
+#   Sourced by scripts 03b-03e so the series list, window grid `app_ms`,
+#   and optional grid subfolder `app_grid_dir` are defined in one place.
+#
+############################################
+
 library(dplyr)
 library(purrr)
 library(ggplot2)
 library(gridExtra)
 library(grid)
+
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#  Shared application configuration (inherited by scripts 03b-03e)
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+app_files <- list(
+  BTC  = "data/BTC-USD.csv",
+  BVSP = "data/BVSP.csv",
+  DJI  = "data/DJI.csv",
+  GSPC = "data/GSPC.csv",
+  IXIC = "data/IXIC.csv"
+)
+app_series_names <- names(app_files)
+
+# Window grid M shared across estimation, figures, and tables.
+# Alternative grid used for comparison: seq(100, 300, by = 10)
+app_ms      <- seq(10, 300, by = 20)
+app_nu      <- 0
+app_overlap <- TRUE
+
+# Optional subfolder under results/, tables/, and figures/ when comparing
+# multiple m grids (e.g., "application_grid_10to290" or "application_grid_100to300").
+# Leave "" to read and write directly in results/, tables/, and figures/.
+app_grid_dir <- ""
+
+app_paths <- function(grid_dir = app_grid_dir) {
+  sub_or_root <- function(base) {
+    d <- if (nzchar(grid_dir)) file.path(base, grid_dir) else base
+    if (!dir.exists(d)) dir.create(d, recursive = TRUE, showWarnings = FALSE)
+    d
+  }
+  results_dir <- sub_or_root("results")
+  tables_dir  <- sub_or_root("tables")
+  figures_dir <- sub_or_root("figures")
+  list(
+    results_dir = results_dir,
+    tables_dir  = tables_dir,
+    figures_dir = figures_dir,
+    result_ret  = file.path(results_dir, "application_result.rds"),
+    result_abs  = file.path(results_dir, "application_result_abs.rds")
+  )
+}
+
+# Load both saved application results and verify they share the exact same m grid
+load_app_results <- function(paths = app_paths()) {
+  missing <- c(paths$result_ret, paths$result_abs)[!file.exists(c(paths$result_ret, paths$result_abs))]
+  if (length(missing)) {
+    stop(
+      "Missing saved application result(s): ", paste(missing, collapse = ", "),
+      ". Run \"03c - Application - Analysis.R\" first."
+    )
+  }
+  res <- list(
+    ret = readRDS(paths$result_ret),
+    abs = readRDS(paths$result_abs)
+  )
+  m_ret <- res$ret$estimates$Fs$m
+  m_abs <- res$abs$estimates$Fs$m
+  if (!identical(m_ret, m_abs)) {
+    stop(
+      "Mismatched m grids between saved results:\n",
+      "  ret: ", paste(m_ret, collapse = ","), "\n",
+      "  abs: ", paste(m_abs, collapse = ","), "\n",
+      "Re-run \"03c - Application - Analysis.R\" for both transformations using the same `app_ms`."
+    )
+  }
+  ms <- m_ret
+  list(
+    res   = res,
+    smry  = lapply(res, summary),
+    ms    = ms,
+    m_min = min(ms),
+    m_mid = ms[ceiling(length(ms) / 2)],
+    m_max = max(ms)
+  )
+}
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #  Read and merge the raw price series, one CSV per series
@@ -162,7 +246,7 @@ dfa_overlay <- function(smry_ret, smry_abs, series_names) {
 
 # rho_DCCA: one panel per pair
 rho_overlay <- function(smry_ret, smry_abs, ncol = 5) {
-  pairs <- names(smry_ret$pairs)
+  pairs <- intersect(names(smry_ret$pairs), names(smry_abs$pairs))
   one <- function(smry, lab) do.call(rbind, lapply(pairs, function(p)
     cbind(smry$pairs[[p]]$rho, pair = p, type = lab)))
   df <- rbind(one(smry_ret, lab_ret), one(smry_abs, lab_abs))
@@ -186,7 +270,7 @@ rho_overlay <- function(smry_ret, smry_abs, ncol = 5) {
 # with the log-returns on top (blue) and the absolute log-returns below
 # (orange), each panel with its own y-axis.
 fdcca_stacked <- function(smry_ret, smry_abs, ncol = 5) {
-  pairs <- names(smry_ret$pairs)
+  pairs <- intersect(names(smry_ret$pairs), names(smry_abs$pairs))
   block <- function(smry, lab, col) {
     df <- do.call(rbind, lapply(pairs, function(p) cbind(smry$pairs[[p]]$Fdcca, pair = p)))
     df$panel <- factor(gsub("_", "-", df$pair), levels = gsub("_", "-", pairs))

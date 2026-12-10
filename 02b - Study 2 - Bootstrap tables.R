@@ -20,11 +20,12 @@
 # input of the figures.
 
 suppressPackageStartupMessages(library(xtable))
+source("00 - config_simulation.R")
 
 test_mode <- FALSE # must match test_mode of the simulation stage
-dir_in <- if (test_mode) "results/TEST_boot_SC2" else "results/boot_SC2"
-prefix <- if (test_mode) "tables/TEST_" else "tables/"
-dir.create("tables", showWarnings = FALSE)
+paths <- sim_paths(sim2_grid_dir)
+dir_in <- file.path(paths$results_dir, if (test_mode) "TEST_boot_SC2" else "boot_SC2")
+prefix <- paste0(paths$tables_dir, "/", if (test_mode) "TEST_" else "")
 
 # =============================================================================
 # Part 1: summaries by (scenario, n) block

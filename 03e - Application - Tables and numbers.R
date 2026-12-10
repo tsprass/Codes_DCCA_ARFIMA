@@ -1,15 +1,17 @@
-library(DCCA)
-source("09 - Application - Functions.R")
-
 ############################################
 #
 #   Application: tables and numbers quoted in Sections 6.2-6.5,
-#   from the saved results of script 10 (no bootstrap is rerun here).
+#   from the saved results of `03c - Application - Analysis.R` (no bootstrap is rerun here).
 #
-#   Output:
-#     tables/application_marginal_paper.tex -- tabular of Table tab:app-marginal
-#     tables/application_pairs_paper.tex    -- tabular of Table tab:app-pairs
-#     results/application_numbers.txt       -- every other number in the text:
+#   Reads `app_files`, `app_series_names`, `app_nu`, `app_overlap`, and
+#   `app_grid_dir` from `03a - Application - Functions.R`, and derives the
+#   active m grid (`ms`, `m_min`, `m_mid`, `m_max`) directly from the saved
+#   `.rds` objects via `load_app_results()`.
+#
+#   Output (under paths$tables_dir and paths$results_dir):
+#     application_marginal_paper.tex -- tabular of Table tab:app-marginal
+#     application_pairs_paper.tex    -- tabular of Table tab:app-pairs
+#     application_numbers.txt        -- every other number in the text:
 #       fixed-grid bias, unrestricted estimates, R^2 of the log-log fits,
 #       bootstrap shares of d >= 1/2, omega and limits of rho_DCCA,
 #       observed rho_DCCA/F_DCCA at selected m, points where the observed
@@ -17,13 +19,21 @@ source("09 - Application - Functions.R")
 #
 ############################################
 
-series_names <- c("BTC", "BVSP", "DJI", "GSPC", "IXIC")
-ms <- seq(100, 300, by = 10)
-lab <- c(ret = "log-returns", abs = "absolute log-returns")
+library(DCCA)
+source("03a - Application - Functions.R")
 
-res <- list(ret = readRDS("results/application_result.rds"),
-            abs = readRDS("results/application_result_abs.rds"))
-smry <- lapply(res, summary)
+paths  <- app_paths()
+loaded <- load_app_results(paths)
+res    <- loaded$res
+smry   <- loaded$smry
+ms     <- loaded$ms
+m_min  <- loaded$m_min
+m_mid  <- loaded$m_mid
+m_max  <- loaded$m_max
+lab    <- c(ret = "log-returns", abs = "absolute log-returns")
+
+cat(sprintf("Generating tables and numbers for M = {%d, ..., %d} (%d points) -> %s, %s\n",
+            m_min, m_max, length(ms), paths$tables_dir, paths$results_dir))
 
 # Unrestricted point estimates (before the zero-in-CI restriction):
 # estimate() is cheap, so it is simply recomputed from the data.
@@ -31,13 +41,11 @@ smry <- lapply(res, summary)
 # with the restricted memory parameters (d_k = 0 where imposed) but
 # without the restriction S12 = 0, i.e. the value that update() replaces
 # by 0; it is computed with the same internal function used by update().
-files <- list(BTC = "data/BTC-USD.csv", BVSP = "data/BVSP.csv", DJI = "data/DJI.csv",
-              GSPC = "data/GSPC.csv", IXIC = "data/IXIC.csv")
-data <- load_data(files)
+data <- load_data(app_files)
 rets <- as.matrix(data.frame(apply(data[, -1], 2, function(x) diff(log(x)) * 100)))
 unres <- list(
-  ret = DCCA::estimate(rets, type = "joint", m = ms, nu = 0, overlap = TRUE),
-  abs = DCCA::estimate(abs(rets), type = "joint", m = ms, nu = 0, overlap = TRUE)
+  ret = DCCA::estimate(rets, type = "joint", m = ms, nu = app_nu, overlap = app_overlap),
+  abs = DCCA::estimate(abs(rets), type = "joint", m = ms, nu = app_nu, overlap = app_overlap)
 )
 unres_S12 <- lapply(names(unres), function(k) {
   zero_d <- names(which(res[[k]]$zero_in_ci$d))
@@ -54,8 +62,8 @@ star <- function(x, restricted) ifelse(restricted, paste0(x, "$^{\\ast}$"), x)
 # ----- Table tab:app-marginal -----
 marg_panel <- function(k) {
   P <- smry[[k]]$marginal$parameters
-  get <- function(par, col) P[P$parameter == par, col][match(series_names, P$series[P$parameter == par])]
-  data.frame(Series = star(series_names, res[[k]]$zero_in_ci$d[series_names]),
+  get <- function(par, col) P[P$parameter == par, col][match(app_series_names, P$series[P$parameter == par])]
+  data.frame(Series = star(app_series_names, res[[k]]$zero_in_ci$d[app_series_names]),
              d = get("d", "point_estimate"), dL = get("d", "boot_ci_lower"), dU = get("d", "boot_ci_upper"),
              S = get("Seps", "point_estimate"), SL = get("Seps", "boot_ci_lower"), SU = get("Seps", "boot_ci_upper"))
 }
@@ -64,7 +72,7 @@ writeLines(latex_panels(
   top = c(" & & \\multicolumn{2}{c}{$95\\%$ CI for $d_k$} & & \\multicolumn{2}{c}{$95\\%$ CI for $S^\\epsilon_{kk}$}\\\\",
           "\\cmidrule(lr){3-4}\\cmidrule(lr){6-7}"),
   header = c("Series", "{$\\hat d_k$}", "{Lower}", "{Upper}", "{$\\hat S^\\epsilon_{kk}$}", "{Lower}", "{Upper}")
-), "tables/application_marginal_paper.tex")
+), file.path(paths$tables_dir, "application_marginal_paper.tex"))
 
 # ----- Table tab:app-pairs -----
 pair_info <- function(k) {
@@ -79,7 +87,7 @@ pair_info <- function(k) {
     data.frame(Pair = star(pair_label(p), res[[k]]$zero_in_ci$S12eps[p]),
                S12 = est$S12eps[p], L = ci$boot_ci_lower, U = ci$boot_ci_upper,
                omega = w, rho_lim = w * rhoE,
-               rho100 = rho[est$Fs$m == 100], rho300 = rho[est$Fs$m == 300],
+               rho_min = rho[est$Fs$m == m_min], rho_max = rho[est$Fs$m == m_max],
                rhoE = rhoE, row.names = NULL)
   }))
 }
@@ -89,16 +97,17 @@ writeLines(latex_panels(
   top = c(" & & \\multicolumn{2}{c}{$95\\%$ CI for $S_{ij}^\\epsilon$} & & & \\multicolumn{2}{c}{$\\rho_{\\text{DCCA}}(m)$}\\\\",
           "\\cmidrule(lr){3-4}\\cmidrule(lr){7-8}"),
   header = c("Pair", "{$\\hat S_{ij}^\\epsilon$}", "{Lower}", "{Upper}", "{$\\omega(\\hat d_i,\\hat d_j)$}",
-             "{$\\hat\\rho_{ij}$}", "{$m=100$}", "{$m=300$}")
-), "tables/application_pairs_paper.tex")
+             "{$\\hat\\rho_{ij}$}", sprintf("{$m=%d$}", m_min), sprintf("{$m=%d$}", m_max))
+), file.path(paths$tables_dir, "application_pairs_paper.tex"))
 
 # ----- Numbers quoted in the text -----
-sink("results/application_numbers.txt", split = TRUE)
+sink(file.path(paths$results_dir, "application_numbers.txt"), split = TRUE)
 r3 <- function(x) round(x, 3)
 
-cat("== Section 6.2: fixed-grid bias d_M - d for ARFIMA(0,d,0), M = {100,...,300}, nu = 0 ==\n")
+cat(sprintf("== Section 6.2: fixed-grid bias d_M - d for ARFIMA(0,d,0), M = {%s}, nu = %d ==\n",
+            paste(ms, collapse = ","), app_nu))
 for (d in c(0, -0.18, 0.31, 0.35, 0.40)) {
-  E <- sapply(ms, function(m) as.numeric(F2dfaE(m = m, nu = 0, G = toeplitz(arfima.acf(lag.max = m, d = d)$acf))))
+  E <- sapply(ms, function(m) as.numeric(F2dfaE(m = m, nu = app_nu, G = toeplitz(arfima.acf(lag.max = m, d = d)$acf))))
   cat(sprintf("d = %5.2f: bias = %.3f\n", d, (coef(lm(log(E) ~ log(ms)))[2] - 1) / 2 - d))
 }
 
@@ -117,7 +126,7 @@ for (k in names(res)) {
   })))
 
   cat("\n== R^2 of the log-log regressions log F2_DFA(m) ~ log m ==\n")
-  print(r3(sapply(series_names, function(j) summary(lm(log(F$F2dfa[, j]) ~ log(F$m)))$r.squared)))
+  print(r3(sapply(app_series_names, function(j) summary(lm(log(F$F2dfa[, j]) ~ log(F$m)))$r.squared)))
 
   cat("\n== Share of bootstrap replications with d_hat >= 1/2 (%) ==\n")
   print(round(100 * colMeans(res[[k]]$bootstrap$marginal$d >= 0.5), 1))
@@ -125,10 +134,12 @@ for (k in names(res)) {
   cat("\n== Pairs: S12, CI, omega, rho limit, rhoE = S12/sqrt(S11 S22) ==\n")
   print(cbind(pinfo[[k]][1], r3(pinfo[[k]][-1])))
 
-  idx <- match(c(100, 200, 300), F$m)
-  cat("\n== Observed rho_DCCA(m) at m = 100, 200, 300 and range over M ==\n")
+  m_sel <- unique(c(m_min, m_mid, m_max))
+  idx   <- match(m_sel, F$m)
+  m_lbl <- paste(m_sel, collapse = ", ")
+  cat(sprintf("\n== Observed rho_DCCA(m) at m = %s and range over M ==\n", m_lbl))
   print(r3(rbind(F$rhodcca[idx, ], min = apply(F$rhodcca, 2, min), max = apply(F$rhodcca, 2, max))))
-  cat("\n== Observed F_DCCA(m) at m = 100, 200, 300 ==\n")
+  cat(sprintf("\n== Observed F_DCCA(m) at m = %s ==\n", m_lbl))
   print(r3(F$Fdcca[idx, ]))
 
   cat("\n== Observed curves outside the 95% bootstrap bands ==\n")
@@ -141,7 +152,7 @@ for (k in names(res)) {
     if (any(o)) { cat(p, q, ":\n"); print(r3(x[o, c("m", "point_estimate", "boot_ci_lower", "boot_ci_upper")])) }
   }
 
-  cat("\n== Half-width of the rho_DCCA band at m = 300 ==\n")
-  print(r3(sapply(s$pairs, function(z) { x <- z$rho[z$rho$m == 300, ]; (x$boot_ci_upper - x$boot_ci_lower) / 2 })))
+  cat(sprintf("\n== Half-width of the rho_DCCA band at m = %d ==\n", m_max))
+  print(r3(sapply(s$pairs, function(z) { x <- z$rho[z$rho$m == m_max, ]; (x$boot_ci_upper - x$boot_ci_lower) / 2 })))
 }
 sink()

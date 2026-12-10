@@ -1,12 +1,11 @@
-source("09 - Application - Functions.R")
-
 ############################################
 #
 #   Application: exploratory analysis of the data
-#   (no bootstrap here; run before or after "10 - Application - Analysis.R")
+#   (no bootstrap here; run before or after "03c - Application - Analysis.R")
 #
 #   Everything reported in Section 6.1 (Data) of the paper and the
 #   justification of nu = 0 in Section 6.2 comes from this script.
+#   Reads `app_files` and `app_series_names` from `03a - Application - Functions.R`.
 #
 #   Output:
 #     results/application_data_facts.txt -- sample period, number of
@@ -29,22 +28,15 @@ source("09 - Application - Functions.R")
 
 library(tseries)
 library(ggforce)
+source("03a - Application - Functions.R")
 
-files <- list(
-  BTC  = "data/BTC-USD.csv",
-  BVSP = "data/BVSP.csv",
-  DJI  = "data/DJI.csv",
-  GSPC = "data/GSPC.csv",
-  IXIC = "data/IXIC.csv"
-)
-series_names <- names(files)
 for (dd in c("results", "tables", "figures")) if (!dir.exists(dd)) dir.create(dd)
 
 facts_file <- "results/application_data_facts.txt"
 sink(facts_file, split = TRUE)
 
 # ----- 1. Raw data: sample period and missing prices -----
-raw <- lapply(files, function(f) read.csv(f, na.strings = "null"))
+raw <- lapply(app_files, function(f) read.csv(f, na.strings = "null"))
 cat("== Raw files ==\n")
 print(data.frame(
   rows = sapply(raw, nrow),
@@ -53,8 +45,8 @@ print(data.frame(
   last_date = sapply(raw, function(d) d$Date[nrow(d)])
 ))
 
-# ----- 2. Merged data (same merging and transformation as script 10) -----
-data <- load_data(files)
+# ----- 2. Merged data (same merging and transformation as 03c - Application - Analysis.R) -----
+data <- load_data(app_files)
 rets <- apply(data[, -1], 2, function(x) diff(log(x)) * 100)
 dates <- data$Date[-1]
 X <- list("Log-returns" = rets, "Absolute log-returns" = abs(rets))
@@ -81,7 +73,7 @@ describe <- function(x) c(
   Skewness = skewness(x), Kurtosis = kurtosis(x),
   "ACF(1)" = acf(x, lag.max = 1, plot = FALSE)$acf[2]
 )
-desc <- lapply(X, function(x) data.frame(Series = series_names, t(apply(x, 2, describe)),
+desc <- lapply(X, function(x) data.frame(Series = app_series_names, t(apply(x, 2, describe)),
                                          check.names = FALSE, row.names = NULL))
 cat("\n== Summary statistics ==\n"); print(desc, digits = 4)
 write.table(do.call(rbind, Map(cbind, Transformation = names(desc), desc)),
@@ -94,7 +86,7 @@ writeLines(latex_panels(
 # ----- 4. Phillips-Perron unit-root test (justifies nu = 0) -----
 # tseries::pp.test reports p-values interpolated from a table and
 # truncated to [0.01, 0.99]; "0.01" therefore means p < 0.01.
-pp <- do.call(rbind, lapply(names(X), function(k) do.call(rbind, lapply(series_names, function(s) {
+pp <- do.call(rbind, lapply(names(X), function(k) do.call(rbind, lapply(app_series_names, function(s) {
   tt <- suppressWarnings(pp.test(X[[k]][, s], alternative = "stationary", type = "Z(alpha)", lshort = TRUE))
   data.frame(Transformation = k, Series = s, Statistic = unname(tt$statistic),
              Lag = unname(tt$parameter), p.value = tt$p.value)
@@ -107,8 +99,8 @@ sink()
 
 # ----- 5. Figure: the series over time (fig:app-series) -----
 df <- do.call(rbind, lapply(names(X), function(k)
-  data.frame(Date = rep(dates, length(series_names)),
-             Series = factor(rep(series_names, each = length(dates)), levels = series_names),
+  data.frame(Date = rep(dates, length(app_series_names)),
+             Series = factor(rep(app_series_names, each = length(dates)), levels = app_series_names),
              value = as.vector(X[[k]]), type = factor(k, levels = names(X)))))
 p <- ggplot(df, aes(x = Date, y = value, color = type)) +
   geom_line(linewidth = 0.25) +

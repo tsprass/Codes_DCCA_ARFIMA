@@ -12,10 +12,11 @@
 #     disaggregated -- the reference table behind the coverage heatmap.
 
 suppressPackageStartupMessages(library(xtable))
+source("00 - config_simulation.R")
 
-dir.create("tables", showWarnings = FALSE)
+paths <- sim_paths(sim1_grid_dir)
 
-all_est <- read.csv("results/study1_full_estimates.csv")
+all_est <- read.csv(file.path(paths$results_dir, "study1_full_estimates.csv"))
 cat("Rows read:", nrow(all_est), "\n")
 
 # =============================================================================
@@ -49,7 +50,7 @@ names(bias_dS)[names(bias_dS) == "d_bias"] <- "bias_d"
 names(bias_dS)[names(bias_dS) == "S_bias"] <- "bias_S"
 bias_dS <- bias_dS[order(bias_dS$scenario, bias_dS$d_true),
                     c("scenario", "d_true", "bias_d", "sd_d", "bias_S", "sd_S")]
-write.csv(bias_dS, "tables/table_bias_dS_summary.csv", row.names = FALSE)
+write.csv(bias_dS, file.path(paths$tables_dir, "table_bias_dS_summary.csv"), row.names = FALSE)
 print(bias_dS, digits = 3, row.names = FALSE)
 cat("Wrote tables/table_bias_dS_summary.csv (source of Table 1 in the paper)\n")
 
@@ -64,7 +65,7 @@ print(aggregate(S12_bias ~ d1_true + d2_true + rho + scenario, all_est, mean))
 # 2.5%-97.5% percentile interval is checked for coverage of the truth.
 # =============================================================================
 
-pct_interval <- function(x, probs = c(0.025, 0.975)) {
+pct_interval <- function(x, probs = c(sim_alpha / 2, 1 - sim_alpha / 2)) {
   q <- quantile(x, probs = probs, names = FALSE)
   c(lo = q[1], hi = q[2])
 }
@@ -98,9 +99,9 @@ cells <- cells[order(cells$scenario, cells$rho, cells$d1_true, cells$d2_true,
                      match(cells$quantity, names(quantities))), ]
 rownames(cells) <- NULL
 
-write.table(cells, "tables/table_percentile_coverage_cells.csv", sep = ";", row.names = FALSE)
+write.table(cells, file.path(paths$tables_dir, "table_percentile_coverage_cells.csv"), sep = ";", row.names = FALSE)
 print(xtable(cells, digits = c(0, 0, 2, 2, 2, 0, 0, 4, 4, 4, 4, 0)),
-  file = "tables/table_percentile_coverage_cells.tex", include.rownames = FALSE
+  file = file.path(paths$tables_dir, "table_percentile_coverage_cells.tex"), include.rownames = FALSE
 )
 cat("Wrote tables/table_percentile_coverage_cells.{csv,tex} --", nrow(cells), "rows",
     "(", length(groups), "cells x", length(quantities), "quantities )\n")
