@@ -55,8 +55,9 @@ for (key in names(groups)) {
   # error/condition objects by the simulation stage and lack every other
   # field; they must be removed before g is used, not just filtered by $ok
   # (which is NULL, not FALSE, on these objects and would misalign Filter()).
-  # In the saved results every such error comes from boot.dS12() refusing an
-  # estimated d >= 0.5 ("Both `d` values must be smaller than 0.5").
+  # In legacy saved runs, errors came from boot.dS12() refusing an estimated
+  # d >= 0.5 ("Both `d` values must be smaller than 0.5"); under DCCA >= 1.0.0,
+  # replications with d_hat outside (-0.5, 0.5) are marked ok = FALSE cleanly.
   crashed <- Filter(function(z) inherits(z, "error"), g_all)
   g <- Filter(function(z) !inherits(z, "error"), g_all)
   n_crash <- length(crashed)

@@ -39,6 +39,7 @@ if (length(args) >= 1L && nzchar(args[1L])) {
 run_null <- TRUE
 B <- sim2_B
 alpha <- sim_alpha
+nu <- sim_nu
 overlap <- sim_overlap
 seed0 <- sim2_seed0
 mtrunc <- sim_mtrunc
@@ -85,12 +86,12 @@ dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
 # Reference (population) values for one scenario, used later to compute bias,
 # RMSE and coverage: `par` for the estimated parameters (d_k, S_k, S12), `lim`
 # and `ex` for the F2dfa/Fdcca/rho curves against m.
-reference_values <- function(s, ms) {
+reference_values <- function(s, ms, nu = 0) {
   # Asymptotic (m -> infinity) limits of F2dfa1(m), F2dfa2(m), Fdcca(m) and,
   # jointly with n -> infinity, of rho(m); exact analytical expressions, not
   # an approximation evaluated at a large but finite m.
   lim <- rhoLim(
-    m = ms,
+    m = ms, nu = nu,
     d1 = s$d[1], ar1 = s$ar, ma1 = s$ma, var.innov1 = 1,
     d2 = s$d[2], ar2 = s$ar, ma2 = s$ma, var.innov2 = 1,
     cov.innov = s$rho
@@ -114,7 +115,7 @@ reference_values <- function(s, ms) {
   # G12 is not symmetric when d1 != d2, so it is rebuilt from the cross-lag
   # vector `ccf` (lags -mm, ..., mm) into a full (mm+1) x (mm+1) matrix.
   idx <- outer(1:(mm + 1), 1:(mm + 1), function(i, j) j - i + (mm + 1))
-  ex <- rhoE(m = ms, G1 = G1, G2 = G2, G12 = matrix(ccf[idx], nrow = mm + 1))
+  ex <- rhoE(m = ms, nu = nu, G1 = G1, G2 = G2, G12 = matrix(ccf[idx], nrow = mm + 1))
 
   list(
     par = c(d1 = s$d[1], d2 = s$d[2], S1 = psi, S2 = psi, S12 = s12),
@@ -131,7 +132,7 @@ reference_values <- function(s, ms) {
 # One Monte Carlo replication (one scenario, sample size and seed); returns
 # the result, which the caller collects together with the other replications
 # of the same (scenario, n) block before writing them to a single file.
-run_one <- function(name, n, r, s, ms, B, alpha, overlap, trunc, seed0) {
+run_one <- function(name, n, r, s, ms, B, alpha, nu, overlap, trunc, seed0) {
   # Seed depends on scenario, n and r, so results do not change if replications
   # are re-run in a different order or split across a different number of cores.
   set.seed(seed0 + 100000L * match(name, c("SC2", "SC2_null")) + 100L * n + r)
@@ -150,8 +151,8 @@ run_one <- function(name, n, r, s, ms, B, alpha, overlap, trunc, seed0) {
   # Point estimates: `point` are the raw DFA/DCCA statistics (used later to
   # assess bias and RMSE of the curves), `fit` are the estimated parameters
   # (d_k, S_k, S12) that feed the bootstrap below.
-  point <- rhodcca(x[, 1], x[, 2], m = ms, overlap = overlap)
-  fit <- estimate(x, type = "joint", m = ms, nu = 0, overlap = overlap)
+  point <- rhodcca(x[, 1], x[, 2], m = ms, nu = nu, overlap = overlap)
+  fit <- estimate(x, type = "joint", m = ms, nu = nu, overlap = overlap)
   est <- c(
     d1 = unname(fit$d[1]), d2 = unname(fit$d[2]),
     S1 = unname(fit$Seps[1]), S2 = unname(fit$Seps[2]),
@@ -165,13 +166,19 @@ run_one <- function(name, n, r, s, ms, B, alpha, overlap, trunc, seed0) {
   )
 
   # The bootstrap simulates ARFIMA(0, d_k, 0) processes with innovation
-  # covariance matrix built from (S1, S2, S12); it requires that matrix to be
-  # positive semidefinite (Cauchy-Schwarz: |S12| <= sqrt(S1*S2)), which the
-  # estimated (S1, S2, S12) need not satisfy. Replications that fail this
-  # check are left with ok = FALSE and no confidence intervals.
-  if (abs(est["S12"]) <= sqrt(est["S1"] * est["S2"])) {
+  # covariance matrix built from (S1, S2, S12); it requires d_k in (-1/2, 1/2),
+  # S_k > 0, and that matrix to be positive semidefinite (Cauchy-Schwarz:
+  # |S12| <= sqrt(S1*S2)), which the estimated parameters need not satisfy.
+  # Replications that fail these checks are left with ok = FALSE and no CIs.
+  admissible <- isTRUE(
+    all(is.finite(est)) &&
+      all(est[c("d1", "d2")] > -0.5 & est[c("d1", "d2")] < 0.5) &&
+      est["S1"] > 0 && est["S2"] > 0 &&
+      abs(est["S12"]) <= sqrt(est["S1"] * est["S2"])
+  )
+  if (admissible) {
     bc <- boot.control(
-      m = ms, nu = 0, overlap = overlap, trunc = trunc, n_boot = B,
+      m = ms, nu = nu, overlap = overlap, trunc = trunc, n_boot = B,
       parallel = FALSE, report = FALSE, seed = sample.int(1e6, 1)
     )
     # Re-estimates all five parameters (and, with curves = TRUE, the four
@@ -183,7 +190,7 @@ run_one <- function(name, n, r, s, ms, B, alpha, overlap, trunc, seed0) {
     # Percentile confidence interval: the (alpha/2, 1 - alpha/2) quantiles of
     # the bootstrap distribution, one row/column per parameter or window size.
     ci <- function(M) t(apply(as.matrix(M), 2, quantile,
-                              probs = c(alpha / 2, 1 - alpha / 2), names = FALSE))
+                              probs = c(alpha / 2, 1 - alpha / 2), names = FALSE, na.rm = TRUE))
     out$ci_par <- rbind(
       d1 = ci(b$d[, 1]), d2 = ci(b$d[, 2]),
       S1 = ci(b$Seps[, 1]), S2 = ci(b$Seps[, 2]), S12 = ci(b$S12eps)
@@ -216,11 +223,11 @@ cat(sprintf("%d blocks in total, %d pending (%d replications each, B = %d)\n",
 # do not depend on the replication r) and read later when the results are summarised.
 reference <- list()
 for (nm in names(scen)) {
-  for (n in ns) reference[[paste0(nm, "_n", n)]] <- reference_values(scen[[nm]], ms)
+  for (n in ns) reference[[paste0(nm, "_n", n)]] <- reference_values(scen[[nm]], ms, nu = nu)
 }
 saveRDS(
   list(reference = reference, scen = scen, ns = ns, nrep = nrep, B = B,
-       alpha = alpha, mtrunc = mtrunc, ms = ms),
+       alpha = alpha, nu = nu, mtrunc = mtrunc, ms = ms),
   file.path(outdir, "_config.rds")
 )
 
@@ -233,9 +240,9 @@ for (i in seq_len(nrow(todo))) {
   # whole block is written to disk only once all of them have finished.
   res <- parallel_map(
     seq_len(nrep),
-    function(r) run_one(bl$name, bl$n, r, scen[[bl$name]], ms, B, alpha, overlap, mtrunc, seed0),
+    function(r) run_one(bl$name, bl$n, r, scen[[bl$name]], ms, B, alpha, nu, overlap, mtrunc, seed0),
     n_cores,
-    export = c("run_one", "bl", "scen", "ms", "B", "alpha", "overlap", "mtrunc", "seed0")
+    export = c("run_one", "bl", "scen", "ms", "B", "alpha", "nu", "overlap", "mtrunc", "seed0")
   )
   saveRDS(res, bl$file)
   elapsed <- (proc.time() - t_start)["elapsed"]

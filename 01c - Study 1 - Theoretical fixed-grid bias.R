@@ -7,8 +7,9 @@
 #   d_M = (beta - 1)/2,   S_M = exp(beta0) / C(d_M, d_M)
 # and the theoretical bias is d_M - d and S_M - S, with
 #   S = ((1 + ma) / (1 - ar))^2   (S = 1 for ARFIMA(0,d,0)).
-# E[F2_DFA(m)] is computed exactly from the autocovariances (Lemma 2.x item 1,
-# nu = 0) by DCCA::F2dfaE, as in "03e - Application - Tables and numbers.R".
+# E[F2_DFA(m)] is computed exactly from the autocovariances (Proposition 2.3(iii)
+# for nu = 0, or general O(m^2) trace for nu > 0) by DCCA::F2dfaE, as in
+# "03e - Application - Tables and numbers.R".
 #
 # Input : none
 # Output: tables/table_bias_dS_theoretical.csv
@@ -18,11 +19,6 @@ source("00 - config_simulation.R")
 
 paths <- sim_paths(sim1_grid_dir)
 ms <- sim_ms
-
-# C(x, y) of the paper (Cxy), nu = 0
-C_xy <- function(x, y)
-  2 * (4 + x + y) * (1 - x - y) / gamma(6 + x + y) *
-    cos(pi * (x - y) / 2) / cos(pi * (x + y) / 2)
 
 scen <- list(
   SC1 = list(d = sim1_ds, ar = numeric(0), ma = numeric(0)),
@@ -39,7 +35,7 @@ out <- do.call(rbind, lapply(names(scen), function(nm) {
                                                 ar = s$ar, ma = s$ma)$acf))))
     fit <- coef(lm(log(E) ~ log(ms)))
     dM  <- (fit[2] - 1) / 2
-    SM  <- exp(fit[1]) / C_xy(dM, dM)
+    SM  <- exp(fit[1]) / DCCA:::.Cfunc(dM, dM, nu = sim_nu)
     data.frame(scenario = nm, d_true = d,
                theor_bias_d = unname(dM - d), theor_bias_S = unname(SM - psi))
   }))

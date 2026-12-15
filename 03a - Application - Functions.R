@@ -36,6 +36,15 @@ app_overlap <- TRUE
 # Leave "" to read and write directly in results/, tables/, and figures/.
 app_grid_dir <- ""
 
+# Convert a CLI grid argument into a subfolder name. Accepts either the bare
+# name ("application_grid_10to290") or a path ("results/application_grid_10to290/").
+# "" or "results" maps to the root output folders.
+app_grid_from_arg <- function(x) {
+  x <- sub("[/\\\\]+$", "", x)
+  if (!nzchar(x) || x %in% c("results", "tables", "figures")) return("")
+  basename(x)
+}
+
 app_paths <- function(grid_dir = app_grid_dir) {
   sub_or_root <- function(base) {
     d <- if (nzchar(grid_dir)) file.path(base, grid_dir) else base

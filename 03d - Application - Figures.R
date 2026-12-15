@@ -20,7 +20,11 @@
 library(DCCA)
 source("03a - Application - Functions.R")
 
-paths  <- app_paths()
+# Optional CLI override: Rscript "03d - Application - Figures.R" [grid_dir]
+args <- commandArgs(trailingOnly = TRUE)
+grid_dir <- if (length(args) >= 1L) app_grid_from_arg(args[1L]) else app_grid_dir
+
+paths  <- app_paths(grid_dir)
 loaded <- load_app_results(paths)
 smry   <- loaded$smry
 

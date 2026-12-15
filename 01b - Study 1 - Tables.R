@@ -66,7 +66,7 @@ print(aggregate(S12_bias ~ d1_true + d2_true + rho + scenario, all_est, mean))
 # =============================================================================
 
 pct_interval <- function(x, probs = c(sim_alpha / 2, 1 - sim_alpha / 2)) {
-  q <- quantile(x, probs = probs, names = FALSE)
+  q <- quantile(x, probs = probs, names = FALSE, na.rm = TRUE)
   c(lo = q[1], hi = q[2])
 }
 
@@ -88,7 +88,7 @@ cells <- do.call(rbind, lapply(groups, function(g) {
     data.frame(
       scenario = g$scenario[1], d1_true = g$d1_true[1], d2_true = g$d2_true[1],
       rho = g$rho[1], quantity = qname, n_rep = nrow(g),
-      mean_hat = mean(g[[cols["hat"]]]), lo = q["lo"], hi = q["hi"],
+      mean_hat = mean(g[[cols["hat"]]], na.rm = TRUE), lo = q["lo"], hi = q["hi"],
       true_val = true_val,
       covered = (q["lo"] <= true_val) & (true_val <= q["hi"])
     )

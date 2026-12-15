@@ -45,6 +45,7 @@ n <- sim1_n
 nrep <- sim1_nrep
 mtrunc <- sim_mtrunc
 ms <- sim_ms
+nu <- sim_nu
 ds <- sim1_ds
 rhos <- sim1_rhos
 overlap <- sim_overlap
@@ -124,7 +125,7 @@ for (k in seq_along(rhos)) {
         x <- DCCA:::.boot.simulate(
           n, mtrunc, list(X1 = psi0[[i]], X2 = psi0[[j]]), sigma_matrix(rho)
           )
-        tmp <- rhodcca(x[, 1], x[, 2], m = ms, overlap = overlap)
+        tmp <- rhodcca(x[, 1], x[, 2], m = ms, nu = nu, overlap = overlap)
         out[[p]] <- data.frame(
           rep = r, rho = rho, d1 = ds[i], d2 = ds[j], m = ms,
           dfa = tmp$F2dfa1, dfa2 = tmp$F2dfa2,
@@ -134,7 +135,7 @@ for (k in seq_along(rhos)) {
       do.call(rbind, out)
     },
     n_cores,
-    export = c("n", "mtrunc", "psi0", "pairs", "ds", "ms", 
+    export = c("n", "mtrunc", "psi0", "pairs", "ds", "ms", "nu",
                "overlap", "rho", "k", "seed0", "sigma_matrix")
   )
   res <- collect_results(res)
@@ -165,14 +166,14 @@ for (k in seq_along(rhos)) {
     function(r) {
       set.seed(seed0 + 900000L + r)
       x <- DCCA:::.boot.simulate(n, mtrunc, psi2, sigma_matrix(sc2$rho))
-      tmp <- rhodcca(x[, 1], x[, 2], m = ms, overlap = overlap)
+      tmp <- rhodcca(x[, 1], x[, 2], m = ms, nu = nu, overlap = overlap)
       data.frame(
         rep = r, m = ms, dfa = tmp$F2dfa1, dfa2 = tmp$F2dfa2,
         dcca12 = tmp$Fdcca, dccacor = tmp$rhodcca
       )
     },
     n_cores,
-    export = c("n", "mtrunc", "psi2", "ms", 
+    export = c("n", "mtrunc", "psi2", "ms", "nu",
                "overlap", "sc2", "seed0", "sigma_matrix")
   )
   res <- collect_results(res)
@@ -198,7 +199,8 @@ compute_group <- function(g) {
     m = g$m
   )
   attr(object_F, "series_names") <- c("X1", "X2")
-  dS  <- estimate.dS(object_F)
+  attr(object_F, "nu") <- nu
+  dS  <- estimate.dS(object_F, warn = FALSE)
   S12 <- estimate.S12(dS, object_F)
   data.frame(
     d1_hat = unname(dS$d["X1"]), 
@@ -283,7 +285,10 @@ long_dS$S_bias <- long_dS$S_hat - long_dS$S_true
 all_est$S12_bias <- all_est$S12_hat - all_est$S12_true
 
 cat("\n--- mean bias of d-hat and S-hat by true d and scenario ---\n")
-print(aggregate(cbind(d_bias, S_bias) ~ d_true + scenario, long_dS, mean))
+print(merge(
+  aggregate(d_bias ~ d_true + scenario, long_dS, mean),
+  aggregate(S_bias ~ d_true + scenario, long_dS, mean)
+))
 
 cat("\n--- mean bias of S12-hat by (d1, d2, rho) ---\n")
 print(aggregate(S12_bias ~ d1_true + d2_true + rho + scenario, all_est, mean))

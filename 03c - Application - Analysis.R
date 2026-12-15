@@ -42,13 +42,14 @@ ptm <- proc.time()
 test_mode <- FALSE          # TRUE: small n_boot for quick script validation
 run_types <- c("ret", "abs") # "ret" = log-returns, "abs" = absolute log-returns; run both together so both .rds files share the exact same m grid
 n_cores   <- 7L             # Number of CPU cores for parallel execution (or max(1L, parallel::detectCores() - 1L))
-# Optional CLI override: Rscript "03c - Application - Analysis.R" [n_cores]
+# Optional CLI overrides: Rscript "03c - Application - Analysis.R" [grid_dir] [n_cores]
 args <- commandArgs(trailingOnly = TRUE)
-if (length(args) >= 1L && nzchar(args[1L])) {
-  n_cores <- max(1L, min(as.integer(args[1L]), parallel::detectCores()))
+grid_dir <- if (length(args) >= 1L) app_grid_from_arg(args[1L]) else app_grid_dir
+if (length(args) >= 2L && nzchar(args[2L])) {
+  n_cores <- max(1L, min(as.integer(args[2L]), parallel::detectCores()))
 }
 
-paths  <- app_paths()
+paths  <- app_paths(grid_dir)
 n_boot <- if (test_mode) 20 else 1000
 if (test_mode) cat("*** test_mode = TRUE: running a reduced bootstrap just to validate the script ***\n")
 

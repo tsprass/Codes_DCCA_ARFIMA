@@ -222,7 +222,7 @@ create_final_matrix_plot <- function(
 }
 
 pct_interval <- function(x, probs = c(sim_alpha / 2, 1 - sim_alpha / 2)) {
-  q <- quantile(x, probs = probs, names = FALSE)
+  q <- quantile(x, probs = probs, names = FALSE, na.rm = TRUE)
   c(lo = q[1], hi = q[2])
 }
 
@@ -257,8 +257,8 @@ for (rho in rhos) {
       Gamma1 <- Gk.arfima(m_max, d = d1, tau = 1)
       Gamma2 <- Gk.arfima(m_max, d = d2, tau = 1)
       Gamma12 <- G12.arfima(m_max, d1 = d1, d2 = d2, tau12 = rho)
-      E <- DCCA::rhoE(ms, G1 = Gamma1, G2 = Gamma2, G12 = Gamma12)
-      lim <- DCCA::rhoLim(m = ms, d1 = d1, d2 = d2,
+      E <- DCCA::rhoE(ms, nu = sim_nu, G1 = Gamma1, G2 = Gamma2, G12 = Gamma12)
+      lim <- DCCA::rhoLim(m = ms, nu = sim_nu, d1 = d1, d2 = d2,
                           var.innov1 = 1, var.innov2 = 1, cov.innov = rho)
       limits <- rbind(
         limits,
@@ -321,9 +321,9 @@ Gamma12_sc2 <- G12.arfima(
   m = m_max_sc2, d1 = d1_sc2, ar1 = phi_sc2, ma1 = theta_sc2,
   d2 = d2_sc2, ar2 = phi_sc2, ma2 = theta_sc2, tau12 = rho_sc2
 )
-E_sc2 <- DCCA::rhoE(m = ms_sc2, G1 = Gamma1_sc2, G2 = Gamma2_sc2, G12 = Gamma12_sc2)
+E_sc2 <- DCCA::rhoE(m = ms_sc2, nu = sim_nu, G1 = Gamma1_sc2, G2 = Gamma2_sc2, G12 = Gamma12_sc2)
 lim_sc2 <- DCCA::rhoLim(
-  m = ms_sc2, d1 = d1_sc2, ar1 = phi_sc2, ma1 = theta_sc2, var.innov1 = 1,
+  m = ms_sc2, nu = sim_nu, d1 = d1_sc2, ar1 = phi_sc2, ma1 = theta_sc2, var.innov1 = 1,
   d2 = d2_sc2, ar2 = phi_sc2, ma2 = theta_sc2, var.innov2 = 1, cov.innov = rho_sc2
 )
 
@@ -487,7 +487,7 @@ cells <- do.call(rbind, lapply(groups_cov, function(g) {
     data.frame(
       scenario = g$scenario[1], d1_true = g$d1_true[1], d2_true = g$d2_true[1],
       rho = g$rho[1], quantity = qname, n_rep = nrow(g),
-      mean_hat = mean(g[[cols["hat"]]]), lo = q["lo"], hi = q["hi"],
+      mean_hat = mean(g[[cols["hat"]]], na.rm = TRUE), lo = q["lo"], hi = q["hi"],
       true_val = true_val,
       covered = (q["lo"] <= true_val) & (true_val <= q["hi"])
     )

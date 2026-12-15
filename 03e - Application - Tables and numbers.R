@@ -22,7 +22,11 @@
 library(DCCA)
 source("03a - Application - Functions.R")
 
-paths  <- app_paths()
+# Optional CLI override: Rscript "03e - Application - Tables and numbers.R" [grid_dir]
+args <- commandArgs(trailingOnly = TRUE)
+grid_dir <- if (length(args) >= 1L) app_grid_from_arg(args[1L]) else app_grid_dir
+
+paths  <- app_paths(grid_dir)
 loaded <- load_app_results(paths)
 res    <- loaded$res
 smry   <- loaded$smry
@@ -55,7 +59,7 @@ names(unres_S12) <- names(unres)
 
 # omega(d1, d2): limit of rho_DCCA for ARFIMA(0,d1,0)/ARFIMA(0,d2,0) with
 # perfectly correlated innovations (Corollary generalDCCAdProb)
-omega <- function(d1, d2) as.numeric(rhoLim(d1 = d1, d2 = d2, cov.innov = 1, only.rho = TRUE))
+omega <- function(d1, d2) as.numeric(rhoLim(d1 = d1, d2 = d2, cov.innov = 1, only.rho = TRUE, nu = app_nu))
 pair_label <- function(p) sub("_", "--", p)
 star <- function(x, restricted) ifelse(restricted, paste0(x, "$^{\\ast}$"), x)
 
@@ -106,9 +110,13 @@ r3 <- function(x) round(x, 3)
 
 cat(sprintf("== Section 6.2: fixed-grid bias d_M - d for ARFIMA(0,d,0), M = {%s}, nu = %d ==\n",
             paste(ms, collapse = ","), app_nu))
-for (d in c(0, -0.18, 0.31, 0.35, 0.40)) {
+# The true d_k is unknown in an application: the bias is evaluated at d = the
+# estimate d_k-hat of each series (the one used in the analysis, i.e. after the
+# zero-in-CI restriction), for an ARFIMA(0,d,0) process.
+for (k in names(res)) for (j in names(res[[k]]$estimates$d)) {
+  d <- unname(res[[k]]$estimates$d[j])
   E <- sapply(ms, function(m) as.numeric(F2dfaE(m = m, nu = app_nu, G = toeplitz(arfima.acf(lag.max = m, d = d)$acf))))
-  cat(sprintf("d = %5.2f: bias = %.3f\n", d, (coef(lm(log(E) ~ log(ms)))[2] - 1) / 2 - d))
+  cat(sprintf("%-4s %-4s d-hat = %6.3f: bias = %.3f\n", k, j, d, (coef(lm(log(E) ~ log(ms)))[2] - 1) / 2 - d))
 }
 
 for (k in names(res)) {
