@@ -45,7 +45,7 @@ p_curves <- ggplot(sc2, aes(x = m, y = cov_exact, color = n, linetype = n, shape
   geom_hline(yintercept = nominal, linetype = "dashed", color = "grey40") +
   geom_line(linewidth = 0.6) +
   geom_point(size = 1.6) +
-  facet_wrap(~quantity, nrow = 2, ncol = 2, labeller = label_parsed) +
+  facet_wrap(~quantity, nrow = 1, ncol = 4, labeller = label_parsed) +
   scale_x_continuous(breaks = ms_grid) +
   scale_y_continuous(limits = c(0, 1)) +
   scale_color_manual(values = c("#0072B2", "#D55E00", "#009E73", "#CC79A7")) +
@@ -58,7 +58,7 @@ p_curves <- ggplot(sc2, aes(x = m, y = cov_exact, color = n, linetype = n, shape
     legend.position = "bottom",
     panel.grid.minor = element_blank()
   )
-ggsave(paste0(prefix_out, "boot_coverage_SC2.pdf"), p_curves, width = 7, height = 6.5)
+ggsave(paste0(prefix_out, "boot_coverage_SC2.pdf"), p_curves, width = 11, height = 3.4)
 cat("Part 1 done:", paste0(prefix_out, "boot_coverage_SC2.pdf"), "\n")
 
 # =============================================================================
