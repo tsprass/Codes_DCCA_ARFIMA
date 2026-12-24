@@ -67,11 +67,18 @@ for (key in names(groups)) {
   n <- g[[1]]$n
   ms <- g[[1]]$ms
   ok <- Filter(function(z) isTRUE(z$ok), g)
+  not_ok <- Filter(function(z) !isTRUE(z$ok), g)
   n_rep <- length(g_all)
   n_ok <- length(ok)
-  # Replications without error but with ok = FALSE: the estimated innovation
-  # covariance matrix fails the PSD check |S12| <= sqrt(S1 * S2) in run_one.
-  n_not_psd <- n_rep - n_crash - n_ok
+  # Decompose replications with ok = FALSE into:
+  # - n_oob: estimated d_k outside (-0.5, 0.5) (or non-finite) for at least one series
+  # - n_not_psd: d_k in (-0.5, 0.5) held for both series, but Sigma-hat failed the
+  #   PSD check |S12| <= sqrt(S1 * S2) (matches R_non-PSD and R_oob in Table S.4)
+  n_oob <- sum(vapply(not_ok, function(z) {
+    d <- z$est[c("d1", "d2")]
+    !all(is.finite(d)) || any(d <= -0.5 | d >= 0.5)
+  }, logical(1)))
+  n_not_psd <- length(not_ok) - n_oob
 
   # Parameters: bias, RMSE, coverage, width
   est <- do.call(rbind, lapply(ok, function(z) z$est))
@@ -94,8 +101,8 @@ for (key in names(groups)) {
   }
   test_rows[[length(test_rows) + 1]] <- data.frame(
     scenario = name, n = n, rej_d1 = reject(1), rej_d2 = reject(2), rej_S12 = reject(5),
-    n_not_psd = n_not_psd, n_crash = n_crash, n_rep = n_rep,
-    frac_not_psd = n_not_psd / n_rep, frac_crash = n_crash / n_rep
+    n_not_psd = n_not_psd, n_oob = n_oob, n_crash = n_crash, n_rep = n_rep,
+    frac_not_psd = n_not_psd / n_rep, frac_oob = n_oob / n_rep, frac_crash = n_crash / n_rep
   )
 
   # Curves: coverage of the exact expectation and of the asymptotic limit

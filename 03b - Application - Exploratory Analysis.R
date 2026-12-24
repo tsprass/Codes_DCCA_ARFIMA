@@ -3,15 +3,15 @@
 #   Application: exploratory analysis of the data
 #   (no bootstrap here; run before or after "03c - Application - Analysis.R")
 #
-#   Everything reported in Section 6.1 (Data) of the paper and the
-#   justification of nu = 0 in Section 6.2 comes from this script.
+#   Everything reported in Section S.2.1 (Data) of the Supplementary Material
+#   and the justification of nu = 0 in Section S.2.2 comes from this script.
 #   Reads `app_files` and `app_series_names` from `03a - Application - Functions.R`.
 #
 #   Output:
 #     results/application_data_facts.txt -- sample period, number of
 #       retained dates, missing prices, spacing of the retained dates,
 #       BTC prices, contemporaneous correlations, Phillips-Perron tests
-#       (all numbers quoted in the text of Section 6.1/6.2).
+#       (all numbers quoted in the text of Section S.2.1/S.2.2).
 #     tables/application_descriptive.csv -- summary statistics.
 #     tables/application_descriptive_paper.tex -- tabular of Table
 #       tab:app-desc, exactly as in the paper.

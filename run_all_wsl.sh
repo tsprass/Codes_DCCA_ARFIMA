@@ -164,11 +164,15 @@ run_step "02a - Study 2 - Bootstrap simulation" Rscript "02a - Study 2 - Bootstr
 run_step "02b - Study 2 - Bootstrap tables" Rscript "02b - Study 2 - Bootstrap tables.R"
 run_step "02c - Study 2 - Bootstrap figures" Rscript "02c - Study 2 - Bootstrap figures.R"
 
-# --- 3. Empirical Application ---
+# --- 3. Empirical Application (main grid M = {10, 30, ..., 290}) ---
 run_step "03b - Application - Exploratory Analysis" Rscript "03b - Application - Exploratory Analysis.R"
-run_step "03c - Application - Analysis" Rscript "03c - Application - Analysis.R" "" "$N_CORES"
-run_step "03d - Application - Figures" Rscript "03d - Application - Figures.R"
-run_step "03e - Application - Tables and numbers" Rscript "03e - Application - Tables and numbers.R"
+run_step "03c - Application - Analysis (main grid)" Rscript "03c - Application - Analysis.R" "" "$N_CORES"
+run_step "03d - Application - Figures (main grid)" Rscript "03d - Application - Figures.R"
+run_step "03e - Application - Tables and numbers (main grid)" Rscript "03e - Application - Tables and numbers.R"
+
+# --- 4. Empirical Application (larger window grid M = {100, 110, ..., 300}) ---
+run_step "03c - Application - Analysis (large grid 100..300)" Rscript "03c - Application - Analysis.R" "application_grid_100to300" "$N_CORES"
+run_step "03e - Application - Tables and numbers (large grid 100..300)" Rscript "03e - Application - Tables and numbers.R" "application_grid_100to300" ""
 
 TOTAL_END="$(date +%s)"
 echo ""

@@ -50,6 +50,7 @@ if (length(args) >= 2L && nzchar(args[2L])) {
 }
 
 paths  <- app_paths(grid_dir)
+ms     <- app_ms_for_grid(grid_dir)
 n_boot <- if (test_mode) 20 else 1000
 if (test_mode) cat("*** test_mode = TRUE: running a reduced bootstrap just to validate the script ***\n")
 
@@ -58,7 +59,7 @@ data      <- load_data(app_files)
 base_rets <- data.frame(apply(data[, -1], 2, function(x) diff(log(x)) * 100))
 cat(sprintf("\nSample size (n) after merging and differencing: %d\n", nrow(base_rets)))
 cat(sprintf("Window grid M = {%s} (%d points) -> %s\n",
-            paste(app_ms, collapse = ","), length(app_ms), paths$results_dir))
+            paste(ms, collapse = ","), length(ms), paths$results_dir))
 
 for (tp in run_types) {
   use_abs <- identical(tp, "abs")
@@ -68,7 +69,7 @@ for (tp in run_types) {
               if (use_abs) "absolute log-returns" else "log-returns"))
 
   # ----- 1. Point estimates: d_k, S_k^eps (every series) and S_{ij}^eps (every pair) -----
-  est <- DCCA::estimate(as.matrix(rets), type = "joint", m = app_ms, nu = app_nu, overlap = app_overlap)
+  est <- DCCA::estimate(as.matrix(rets), type = "joint", m = ms, nu = app_nu, overlap = app_overlap)
   print(est)
 
   # ----- 2. Bootstrap (MB1 marginal + MB2 pairs; boot_control's m/nu/overlap -----

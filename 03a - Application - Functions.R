@@ -26,15 +26,22 @@ app_files <- list(
 app_series_names <- names(app_files)
 
 # Window grid M shared across estimation, figures, and tables.
-# Alternative grid used for comparison: seq(100, 300, by = 10)
-app_ms      <- seq(10, 300, by = 20)
-app_nu      <- 0
-app_overlap <- TRUE
+# Main grid (Supplementary Material Section S.2.2-S.2.5): seq(10, 300, by = 20)
+# Larger window grid (Supplementary Material Section S.2.6): seq(100, 300, by = 10)
+app_ms       <- seq(10, 300, by = 20)
+app_ms_large <- seq(100, 300, by = 10)
+app_nu       <- 0
+app_overlap  <- TRUE
 
 # Optional subfolder under results/, tables/, and figures/ when comparing
 # multiple m grids (e.g., "application_grid_10to290" or "application_grid_100to300").
 # Leave "" to read and write directly in results/, tables/, and figures/.
 app_grid_dir <- ""
+
+# Resolve the window grid M associated with a given grid_dir name
+app_ms_for_grid <- function(grid_dir = app_grid_dir) {
+  if (identical(grid_dir, "application_grid_100to300")) app_ms_large else app_ms
+}
 
 # Convert a CLI grid argument into a subfolder name. Accepts either the bare
 # name ("application_grid_10to290") or a path ("results/application_grid_10to290/").
